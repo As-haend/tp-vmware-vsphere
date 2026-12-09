@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VMware vSphere</title>
+<style>
+:root{--bg:#050d1c;--panel:#0a1a33;--line:#1e3a5f;--cyan:#38bdf8;--teal:#5eead4;--violet:#a78bfa;--amber:#fbbf24;--red:#f87171;--txt:#e6f1ff;--mut:#8fb3d9}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at 50% 0%,#0d2a4d 0%,var(--bg) 60%);color:var(--txt);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+header{padding:28px 20px 8px;text-align:center}
+h1{font-size:clamp(22px,4vw,36px);font-weight:800;letter-spacing:-.01em}
+h1 span{color:var(--teal)}
+.sub{color:var(--mut);margin-top:6px;font-size:15px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 340px;gap:16px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.stage{background:rgba(10,26,51,.7);border:1px solid var(--line);border-radius:18px;padding:12px;position:relative;overflow:hidden}
+.stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(56,189,248,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.05) 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+svg{width:100%;height:auto;display:block;position:relative}
+.node{cursor:pointer}
+.node rect{transition:stroke .2s,filter .2s}
+.node:hover rect.box,.node.sel rect.box{stroke:#fff;filter:drop-shadow(0 0 10px rgba(56,189,248,.8))}
+.node.off{opacity:.25}
+.node.off text{text-decoration:line-through}
+.lbl{fill:var(--txt);font-weight:700;font-size:17px}
+.sm{fill:var(--mut);font-size:12.5px}
+.zone{fill:none;stroke-dasharray:8 6;stroke-width:2}
+.flow{fill:none;stroke-width:2.5;stroke-dasharray:7 7;opacity:.55}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;position:relative}
+button{background:#0e2a4c;color:var(--txt);border:1px solid var(--cyan);border-radius:10px;padding:10px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:.15s}
+button:hover{background:#13396a}
+button.on{background:var(--cyan);color:#04121f}
+button:disabled{opacity:.5;cursor:wait}
+.narr{margin-top:12px;min-height:58px;background:#071528;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45;position:relative}
+aside{background:rgba(10,26,51,.8);border:1px solid var(--line);border-radius:18px;padding:18px}
+aside h2{font-size:20px;margin-bottom:4px}
+aside .tag{display:inline-block;font-size:12px;color:#04121f;background:var(--teal);border-radius:6px;padding:2px 8px;margin-bottom:10px}
+aside p{color:#cfe3ff;font-size:14.5px;line-height:1.5;margin:8px 0}
+aside ul{padding-left:18px;color:#cfe3ff;font-size:14px;line-height:1.55}
+pre{background:#030b17;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;color:#a5f3fc;overflow:auto;margin-top:10px;white-space:pre-wrap}
+.gauge{height:10px;background:#071528;border-radius:6px;overflow:hidden;margin:4px 0 10px;border:1px solid var(--line)}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--amber));transition:width 1s}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:18px}
+footer a{color:var(--cyan)}
+.ic{width:15px;height:15px;vertical-align:-3px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}</style>
+</head>
+<body>
+<header>
+ <h1>Infrastructure VMware vSphere <span>· démo interactive</span></h1>
+ <div class="sub">Clique sur un composant pour le comprendre, ou lance un scénario.</div>
+</header>
+<div class="wrap">
+ <div>
+  <div class="stage">
+   <svg id="svg" viewBox="0 55 820 450">
+    <defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect id="z-cl" x="10" y="70" width="800" height="200" rx="14" class="zone" fill="none" stroke="#38bdf8" stroke-width="2"/>
+<text x="26" y="94" style="fill:#38bdf8;font-weight:700;font-size:15px">cluster de 4 ESXi · géré par vCenter</text>
+<rect id="z-net" x="10" y="290" width="800" height="200" rx="14" class="zone" fill="none" stroke="#5eead4" stroke-width="2"/>
+<text x="26" y="314" style="fill:#5eead4;font-weight:700;font-size:15px">client SDIS : réseaux séparés (portgroups VLAN)</text>
+<path id="p-vm" class="flow" stroke="#38bdf8" d="M195 205 H300"/>
+<path id="p-mig" class="flow" stroke="#fbbf24" d="M110 170 C 110 110, 290 110, 290 170" style="opacity:0"/>
+<g class="node" data-k="esx" id="n-e1" transform="translate(25,105)">
+<rect class="box" width="170" height="150" rx="12" fill="#0e2a4c" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">ESXi 1</text>
+<text x="16" y="52" text-anchor="start" class="sm">hyperviseur</text>
+<text x="16" y="71" text-anchor="start" class="sm">vSwitch · VLAN</text>
+<text x="16" y="90" text-anchor="start" class="sm">NIC Teaming</text>
+</g>
+<g class="node" data-k="esx" id="n-e2" transform="translate(215,105)">
+<rect class="box" width="170" height="150" rx="12" fill="#0e2a4c" stroke="#38bdf8" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">ESXi 2</text>
+<text x="16" y="52" text-anchor="start" class="sm">hyperviseur</text>
+<text x="16" y="71" text-anchor="start" class="sm">vMotion</text>
+<text x="16" y="90" text-anchor="start" class="sm">(vmkernel)</text>
+</g>
+<g class="node" data-k="pool" id="n-tit" transform="translate(405,105)">
+<rect class="box" width="95" height="150" rx="12" fill="#0e2a4c" stroke="#f472b6" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">Titanium</text>
+<text x="16" y="52" text-anchor="start" class="sm">résa 1024</text>
+<text x="16" y="71" text-anchor="start" class="sm">illimité</text>
+<text x="16" y="90" text-anchor="start" class="sm">parts ++</text>
+</g>
+<g class="node" data-k="pool" id="n-gold" transform="translate(505,105)">
+<rect class="box" width="95" height="150" rx="12" fill="#0e2a4c" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">Gold</text>
+<text x="16" y="52" text-anchor="start" class="sm">résa 512</text>
+<text x="16" y="71" text-anchor="start" class="sm">illimité</text>
+<text x="16" y="90" text-anchor="start" class="sm">parts ↑</text>
+</g>
+<g class="node" data-k="pool" id="n-silv" transform="translate(605,105)">
+<rect class="box" width="95" height="150" rx="12" fill="#0e2a4c" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">Silver</text>
+<text x="16" y="52" text-anchor="start" class="sm">résa 256</text>
+<text x="16" y="71" text-anchor="start" class="sm">max 1126</text>
+<text x="16" y="90" text-anchor="start" class="sm">normal</text>
+</g>
+<g class="node" data-k="pool" id="n-brz" transform="translate(705,105)">
+<rect class="box" width="95" height="150" rx="12" fill="#0e2a4c" stroke="#d97706" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">Bronze</text>
+<text x="16" y="52" text-anchor="start" class="sm">résa 0</text>
+<text x="16" y="71" text-anchor="start" class="sm">max 563</text>
+<text x="16" y="90" text-anchor="start" class="sm">parts ↓</text>
+</g>
+<g class="node" data-k="pg" id="n-pg1" transform="translate(25,325)">
+<rect class="box" width="180" height="70" rx="12" fill="#0e2a4c" stroke="#5eead4" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">AdminDMZ</text>
+<text x="16" y="52" text-anchor="start" class="sm">VLAN 110</text>
+</g>
+<g class="node" data-k="pg" id="n-pg2" transform="translate(220,325)">
+<rect class="box" width="180" height="70" rx="12" fill="#0e2a4c" stroke="#5eead4" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">FrontEnd</text>
+<text x="16" y="52" text-anchor="start" class="sm">VLAN 210 · les 4 VM SDIS</text>
+</g>
+<g class="node" data-k="pg" id="n-pg3" transform="translate(415,325)">
+<rect class="box" width="180" height="70" rx="12" fill="#0e2a4c" stroke="#5eead4" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">BackEnd</text>
+<text x="16" y="52" text-anchor="start" class="sm">VLAN 310</text>
+</g>
+<g class="node" data-k="pg" id="n-pg4" transform="translate(610,325)">
+<rect class="box" width="190" height="70" rx="12" fill="#0e2a4c" stroke="#5eead4" stroke-width="1.5"/>
+<text x="16" y="30" text-anchor="start" class="lbl" style="fill:#e6f1ff">Backup</text>
+<text x="16" y="52" text-anchor="start" class="sm">VLAN 410</text>
+</g>
+<text id="m-mig" x="200" y="96" text-anchor="middle" style="fill:#fde68a;font-size:13px;font-weight:400;opacity:0">migration à chaud, sans coupure</text>
+<text id="m-cont" x="410" y="440" text-anchor="middle" style="fill:#fde68a;font-size:14px;font-weight:400;opacity:0">en cas de manque de RAM : Titanium &gt; Gold &gt; Silver &gt; Bronze</text>
+<text id="m-pg" x="410" y="440" text-anchor="middle" style="fill:#a5f3fc;font-size:14px;font-weight:400;opacity:0">chaque usage du client sur son propre VLAN : isolation</text>
+    <g id="dots"></g>
+   </svg>
+  </div>
+  <div class="btns">
+<button data-s="vmotion"><svg class='ic' viewBox='0 0 24 24'><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>vMotion</button>
+<button data-s="pools"><svg class='ic' viewBox='0 0 24 24'><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>Niveaux de service</button>
+<button data-s="vlan"><svg class='ic' viewBox='0 0 24 24'><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>Réseaux du client</button>
+  </div>
+  <div class="narr" id="narr">Choisis un scénario, ou clique sur un composant du schéma.</div>
+ </div>
+ <aside id="panel">
+  <span class="tag">Projet</span>
+  <h2>Infrastructure VMware vSphere</h2>
+  <p>Des bases d&#x27;ESXi jusqu&#x27;à un cluster partagé : réseau virtuel, migration à chaud, et niveaux de service pour un client simulé (un SDIS).</p>
+  <ul><li>ESXi : vSwitch, VLAN, NIC Teaming</li><li>vMotion : migration à chaud</li><li>4 resource pools (niveaux de service)</li><li>Client SDIS : 4 portgroups VLAN, 4 VM</li></ul>
+ </aside>
+</div>
+<footer>TP Infrastructure VMware · ESEO Angers · 5ᵉ année Cloud, Systèmes &amp; Sécurité · <a href="https://github.com/As-haend/tp-vmware-vsphere">code source</a></footer>
+<script>
+const info={"esx": {"tag": "Hôte", "t": "ESXi", "p": "L'hyperviseur VMware, installé directement sur le serveur. Le réseau virtuel se fait avec des vSwitchs, découpés en groupes de ports (portgroups) avec des VLAN, et le NIC Teaming relie plusieurs cartes pour la redondance."}, "pool": {"tag": "Niveaux de service", "t": "Resource pools", "p": "Chaque pool découpe la mémoire du cluster : la réservation est le minimum garanti, la limite le plafond, et les parts départagent les pools quand la mémoire manque. Titanium utilise des parts personnalisées pour passer au-dessus de Gold.", "ul": ["Bronze : 0 Mo réservé, limite 563 Mo, parts basses", "Silver : 256 Mo, limite 1126 Mo, normales", "Gold : 512 Mo, illimité, hautes", "Titanium : 1024 Mo, illimité, personnalisées"]}, "pg": {"tag": "Réseau", "t": "Portgroups du client", "p": "Le client SDIS a quatre réseaux séparés, chacun sur son VLAN : administration, accès utilisateurs, back-end et sauvegarde. Ses 4 VM de test sont sur FrontEnd (VLAN 210)."}};
+const SCEN={"vmotion": [{"show": "esx", "say": "Une VM passe de l'ESXi 1 à l'ESXi 2 sans être éteinte. Blocage rencontré puis corrigé : un lecteur CD encore connecté empêchait la migration.", "fade": [["p-mig", 0.6], ["m-mig", 1]], "go": "p-mig", "color": "#fbbf24", "ms": 1500, "wait": 2000}], "pools": [{"show": "pool", "say": "1/2 · Quatre pools, un par niveau : chaque VM du client est placée dans le pool de son niveau.", "wait": 1400}, {"say": "2/2 · Quand la mémoire manque, les réservations sont garanties, puis les parts décident : Titanium passe avant Gold, Silver, puis Bronze.", "fade": [["m-cont", 1]], "off": ["brz"], "wait": 2400}], "vlan": [{"show": "pg", "say": "Le client SDIS a quatre portgroups, chacun sur son VLAN. Les 4 VM (Titanium, Gold, Silver, Bronze) sont sur FrontEnd, isolées des autres clients.", "fade": [["m-pg", 1]], "wait": 2400}]};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const narr=$('#narr'), panel=$('#panel'), dots=$('#dots');
+function show(k){$$('.node').forEach(n=>n.classList.toggle('sel',n.dataset.k===k));const d=info[k];if(!d)return;
+ panel.innerHTML=`<span class="tag">${d.tag}</span><h2>${d.t}</h2><p>${d.p}</p>${d.ul&&d.ul.length?'<ul>'+d.ul.map(x=>'<li>'+x+'</li>').join('')+'</ul>':''}${d.code?'<pre>'+d.code.replace(/</g,'&lt;')+'</pre>':''}`;}
+$$('.node').forEach(n=>n.addEventListener('click',()=>show(n.dataset.k)));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function travel(pathId,color,rev=false,ms=900){const p=$('#'+pathId);if(!p)return;const L=p.getTotalLength();const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',7);c.setAttribute('fill',color);c.setAttribute('filter','url(#glow)');dots.appendChild(c);const t0=performance.now();
+ await new Promise(res=>{function f(t){let k=Math.min((t-t0)/ms,1);const pt=p.getPointAtLength((rev?1-k:k)*L);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);k<1?requestAnimationFrame(f):res()}requestAnimationFrame(f)});c.remove();}
+function el(id){return document.getElementById(id)||document.getElementById('n-'+id)}
+function fade(id,v){const e=el(id);if(!e)return;e.style.transition='opacity .5s';e.style.opacity=v}
+function off(k,v){$$(`.node[data-k="${k}"]`).forEach(n=>n.classList.toggle('off',v))}
+const touched=new Set();
+async function run(st){
+ if(st.say!==undefined) narr.innerHTML=st.say;
+ if(st.show) show(st.show);
+ if(st.panel) panel.innerHTML=st.panel;
+ if(st.off) st.off.forEach(k=>{off(k,1);touched.add('o:'+k)});
+ if(st.on) st.on.forEach(k=>off(k,0));
+ if(st.fade) st.fade.forEach(([id,v])=>{fade(id,v);if(v)touched.add('f:'+id)});
+ if(st.stroke){const e=el(st.stroke[0]);if(e){if(!e.dataset.s0)e.dataset.s0=e.getAttribute('stroke');e.setAttribute('stroke',st.stroke[1]);touched.add('s:'+st.stroke[0])}}
+ if(st.go) await travel(st.go,st.color||'#38bdf8',st.rev,st.ms||900);
+ if(st.par) await Promise.all(st.par.map(g=>travel(g.go,g.color||'#38bdf8',g.rev,g.ms||900)));
+ await sleep(st.wait!==undefined?st.wait:500);
+}
+function reset(){touched.forEach(t=>{const [k,v]=[t.slice(0,1),t.slice(2)];if(k==='o')off(v,0);if(k==='f')fade(v,0);if(k==='s'){const e=el(v);if(e&&e.dataset.s0)e.setAttribute('stroke',e.dataset.s0)}});touched.clear();}
+let busy=false;
+$$('button[data-s]').forEach(b=>b.addEventListener('click',async()=>{if(busy)return;busy=true;$$('button[data-s]').forEach(x=>{x.disabled=x!==b;x.classList.toggle('on',x===b)});
+ try{for(const st of SCEN[b.dataset.s])await run(st);await sleep(900);reset();}finally{busy=false;$$('button[data-s]').forEach(x=>{x.disabled=false;x.classList.remove('on')})}}));
+</script>
+</body>
+</html>
